@@ -27,7 +27,7 @@ sim_fbm_path <- function(h, m) {
 #'
 #' @param m Discretization level (number of points per path)
 #' @param gamma Extreme value index of the random variable R
-#' @param p Exponent for the Lp-norm
+#' @param p Exponent for the Lp-norm, 0 means max norm
 #' @param h Hurst index
 #'
 #' @returns Approximated Lp-norm
@@ -35,7 +35,11 @@ estimate_norm <- function(m, gamma, p, h) {
   obs <- sim_fbm_path(h, m) |>
     dplyr::mutate(value = exp(stats::rexp(1, rate = 1 / gamma)) * value)
 
-  (mean(abs(obs$value))^p)^(1 / p)
+  if (p == 0) {
+    max(abs(obs$value))
+  } else {
+    (mean(abs(obs$value))^p)^(1 / p)
+  }
 }
 
 
@@ -73,14 +77,32 @@ simulate <- function(n, m, k, gamma, p, h) {
 
 
 # Batch of simulations
-params <- tidyr::expand_grid(
-  n = 100,
-  m = 10,
-  k = 10,
+params_large_n <- tidyr::expand_grid(
+  n = 1000,
+  m = c(5, 10, 50, 100),
+  k = round(n^(c(1:3) / 4)),
   gamma = c(1 / 3, 1),
-  p = c(1, 2),
-  h = 0.5
+  p = 0:2,
+  h = c(0.1, 0.5, 0.9)
 )
 
-params |>
+params_medium_n <- tidyr::expand_grid(
+  n = 500,
+  m = c(5, 10, 50, 100),
+  k = round(n^(c(1:3) / 4)),
+  gamma = c(1 / 3, 1),
+  p = 0:2,
+  h = c(0.1, 0.5, 0.9)
+)
+
+params_small_n <- tidyr::expand_grid(
+  n = 250,
+  m = c(5, 10, 50, 100),
+  k = round(n^(c(1:3) / 4)),
+  gamma = c(1 / 3, 1),
+  p = 0:2,
+  h = c(0.1, 0.5, 0.9)
+)
+
+dplyr::bind_rows(params_large_n, params_medium_n, params_small_n) |>
   purrr::pwalk(simulate)
