@@ -54,6 +54,7 @@ estimate_norm <- function(m, gamma, p, h) {
 #'
 #' @returns Vector of estimates
 simulate <- function(n, m, k, gamma, p, h) {
+  tictoc::tic()
   mm <- 100 # Number of repetitions
   estimates <-  rep(NA, mm)
   for (i in seq_len(mm)) {
@@ -62,18 +63,24 @@ simulate <- function(n, m, k, gamma, p, h) {
     # Compute Hill estimate
     estimates[i] <- mean((log(data_inc[(n - k):n]) - log(data_inc[n - k]))[-1])
   }
-  estimates
+
+  readr::write_csv(
+    tibble::tibble(estimate = estimates),
+    stringr::str_glue("data/n_{n}-m_{m}-k_{k}-gamma_{round(gamma, 2)}-p_{p}-h_{h}.csv")
+  )
+  tictoc::toc()
 }
 
-tictoc::tic()
-n <- 1000
-m <- 50
-gamma <- 3
-p <- 2
-h <- 0.1
-k <-  round(sqrt(n))
-res <- simulate(n, m, k, gamma, p, h)
-tictoc::toc()
-res
-mean(res)
-var(res)
+
+# Batch of simulations
+params <- tidyr::expand_grid(
+  n = 100,
+  m = 10,
+  k = 10,
+  gamma = c(1 / 3, 1),
+  p = c(1, 2),
+  h = 0.5
+)
+
+params |>
+  purrr::pwalk(simulate)
