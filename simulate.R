@@ -4,7 +4,7 @@
 #' @param n Integer, sample size.
 #' @param k Integer, threshold for tail observations.
 #'
-#' @returns Double.
+#' @returns Double, estimate of the extreme value index
 estimate_gamma <- function(data_inc, n, k) {
   mean((log(data_inc[(n - k):n]) - log(data_inc[n - k]))[-1])
 }
@@ -60,22 +60,13 @@ sim_poisson_path <- function(lambda) {
 #' @param path Tibble representing the realized path
 #' @param n Number of sampled points
 #'
-#' @returns Tibble with four columns, first two columns represent the
+#' @returns Tibble with two columns, first two columns represent the
 #'   deterministic sampling and two last columns represent the random sampling
 sample_path <- function(path, n) {
-  n <- n - 1
-  m <- nrow(path) - 1 # Discretization level, number of increments
-  if(m %% n != 0) {
-    rlang::abort("Number of sampled points is not multiple of the total discretization level")
-  }
-  
-  # Create time grids
-  grid <- (0:n) * m / n + 1
+  m <- nrow(path) # Discretization level of the path
   rand <- sort(sample.int(m + 1, n + 1, replace = TRUE))
   
   tibble::tibble(
-    t_grid = path$time[grid],
-    value_grid = path$value[grid],
     t_rand = path$time[rand],
     value_rand = path$value[rand]
   )
@@ -89,11 +80,9 @@ fbm_path <- sim_fbm_path(0.5)
 fbm_sample <- sample_path(fbm_path, n)
 plot(fbm_path$time, fbm_path$value, type = "l")
 points(fbm_sample$t_rand, fbm_sample$value_rand, cex = 2,  pch = 16, col  = "blue")
-points(fbm_sample$t_grid, fbm_sample$value_grid, cex = 2,  pch = 16, col = "red")
 
 # Test Poisson
 poisson_path <- sim_poisson_path(5)
 poisson_sample <- sample_path(poisson_path, n)
 plot(poisson_path$time, poisson_path$value, type = "l")
 points(poisson_sample$t_rand, poisson_sample$value_rand, cex = 2,  pch = 16, col  = "blue")
-points(poisson_sample$t_grid, poisson_sample$value_grid, cex = 2,  pch = 16, col = "red")
