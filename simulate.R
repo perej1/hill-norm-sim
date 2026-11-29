@@ -1,3 +1,12 @@
+library(optparse)
+
+# Parse arguments
+args <- OptionParser() |>
+  add_option(c("-s", "--seed"), type = "integer", default = 123) |>
+  parse_args()
+set.seed(args$seed)
+
+
 #' Simulate discretization from fractional Brownian motion path
 #'
 #' @param h Hurst index
