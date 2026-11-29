@@ -66,8 +66,8 @@ estimate_norm <- function(m, gamma, p, h) {
 #' @param h Hurst index
 #'
 #' @returns Vector of estimates
-simulate <- function(n, m, k, gamma, p, h) {
-  tictoc::tic()
+simulate <- function(n, m, k, gamma, p, h, round_i) {
+  tictoc::tic(stringr::str_glue("Round {round_i} / {n_param}"))
   mm <- 100 # Number of repetitions
   estimates <-  rep(NA, mm)
   for (i in seq_len(mm)) {
@@ -86,8 +86,9 @@ simulate <- function(n, m, k, gamma, p, h) {
 
 
 # Batch of simulations
-params_large_n <- tidyr::expand_grid(
-  n = 1000,
+
+params_small_n <- tidyr::expand_grid(
+  n = 100,
   m = c(5, 10, 50, 100),
   k = round(n^(c(1:3) / 4)),
   gamma = c(1 / 3, 1),
@@ -96,15 +97,6 @@ params_large_n <- tidyr::expand_grid(
 )
 
 params_medium_n <- tidyr::expand_grid(
-  n = 500,
-  m = c(5, 10, 50, 100),
-  k = round(n^(c(1:3) / 4)),
-  gamma = c(1 / 3, 1),
-  p = 0:2,
-  h = c(0.1, 0.5, 0.9)
-)
-
-params_small_n <- tidyr::expand_grid(
   n = 250,
   m = c(5, 10, 50, 100),
   k = round(n^(c(1:3) / 4)),
@@ -113,5 +105,16 @@ params_small_n <- tidyr::expand_grid(
   h = c(0.1, 0.5, 0.9)
 )
 
-dplyr::bind_rows(params_large_n, params_medium_n, params_small_n) |>
+params_large_n <- tidyr::expand_grid(
+  n = 500,
+  m = c(5, 10, 50, 100),
+  k = round(n^(c(1:3) / 4)),
+  gamma = c(1 / 3, 1),
+  p = 0:2,
+  h = c(0.1, 0.5, 0.9)
+)
+params <- dplyr::bind_rows(params_small_n, params_medium_n, params_large_n) |>
+  dplyr::mutate(round_i = dplyr::row_number())
+n_param <- nrow(params)
+params |>
   purrr::pwalk(simulate)
