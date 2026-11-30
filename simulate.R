@@ -1,3 +1,4 @@
+source("functions.R")
 library(optparse)
 
 # Parse arguments
@@ -5,27 +6,6 @@ args <- OptionParser() |>
   add_option(c("-s", "--seed"), type = "integer", default = 123) |>
   parse_args()
 set.seed(args$seed)
-
-
-#' Simulate discretization from fractional Brownian motion path
-#'
-#' @param h Hurst index
-#'
-#' @returns Tibble with two columns, time points and values from the path
-sim_fbm_path <- function(h, m) {
-  if (h <= 0 || h >= 1) rlang::abort("Invalid Hurst index.")
-  if (m < 2) rlang::abort("Discretization must be 2 or larger.")
-
-  t_grid <- seq(0, 1, length.out = m)[-1]
-
-  cov_mat <- 0.5 * (outer(t_grid^(2 * h), t_grid^(2 * h), "+") -
-                      abs(outer(t_grid, t_grid, "-"))^(2 * h))
-
-  tibble::tibble(
-    time = c(0, t_grid),
-    value = c(0, mvtnorm::rmvnorm(1, sigma = cov_mat))
-  )
-}
 
 
 #' Approximate Lp-norm with Riemann sum
@@ -86,7 +66,6 @@ simulate <- function(n, m, k, gamma, p, h, round_i) {
 
 
 # Batch of simulations
-
 params_small_n <- tidyr::expand_grid(
   n = 100,
   m = c(5, 10, 50, 100),
