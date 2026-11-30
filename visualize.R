@@ -1,6 +1,25 @@
 library(ggplot2)
 source("functions.R")
 
+#' Compute summary statistic from simulation data
+#'
+#' @param data A vector of estimates
+#' @param gamma Extreme value index of the Lp-norm
+#' @param location Logical, if true then compute median of errors, otherwise
+#'   compute median absolute deviation of the errors
+#'
+#' @returns Double, computed statistic
+compute_stat <- function(data, gamma, location = TRUE) {
+  errors <- data - gamma
+  error_location <- median(errors)
+  if (location) {
+    error_location
+  } else {
+    median(abs(errors - error_location))
+  }
+}
+
+
 args <- OptionParser() |>
   add_option(
     c("-n", "--n"),
@@ -28,13 +47,11 @@ args <- OptionParser() |>
   ) |>
   add_option(
     c("-s", "--statistic"),
-    type = "character",
-    default = "location",
+    type = "logical",
+    default = TRUE,
     help = "Compute either location or scatter"
   ) |>
   parse_args()
-
-args
 
 params <- tidyr::expand_grid(
   n = args$n,
@@ -45,9 +62,11 @@ params <- tidyr::expand_grid(
   h = args$hurst
 )
 
-data_sets <- params |>
+stats <- params |>
   stringr::str_glue_data("data/n_{n}-m_{m}-k_{k}-gamma_{round(gamma, 2)}-p_{p}-h_{h}.csv") |>
-  purrr::map(\(x) readr::read_csv(x, col_names = TRUE, col_types = "d"))
+  purrr::map(\(x) dplyr::pull(readr::read_csv(x, col_names = TRUE, col_types = "d"), 1)) |>
+  purrr::map_dbl(\(x) compute_stat(x, args$gamma, location = args$statistic))
 
-length(data_sets)
-nrow(params)
+
+result <- params |>
+  dplyr::mutate(stat = stats)
