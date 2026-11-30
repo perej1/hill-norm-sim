@@ -1,4 +1,6 @@
-# Global functions
+# Globally used functions and packages
+
+library(optparse)
 
 #' Simulate discretization from fractional Brownian motion path
 #'

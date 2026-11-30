@@ -1,5 +1,4 @@
 source("functions.R")
-library(optparse)
 
 # Parse arguments
 args <- OptionParser() |>
