@@ -4,19 +4,6 @@ library(ggplot2)
 source("globals.R")
 
 
-theme_figure <- function(base_size = 9) {
-  theme_minimal(base_size = base_size) +
-    theme(
-      panel.grid.major = element_line(colour = "grey80", linewidth = 0.3),
-      panel.grid.minor = element_blank(),
-      axis.text = element_text(colour = "black", size = rel(1)),
-      axis.title = element_text(colour = "black", size = rel(1)),
-      strip.text = element_text(colour = "black", size = rel(1)),
-      plot.margin = margin(3, 5, 3, 3)
-    )
-}
-
-
 # Parse arguments
 args <- OptionParser() |>
   add_option(c("-s", "--seed"), type = "integer", default = 666) |>

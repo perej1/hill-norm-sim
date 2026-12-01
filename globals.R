@@ -32,3 +32,14 @@ sim_fbm_path <- function(h, m) {
     value = c(0, mvtnorm::rmvnorm(1, sigma = cov_mat))
   )
 }
+
+theme_figure <- function(base_size = 9) {
+  theme_minimal(base_size = base_size) +
+    theme(
+      panel.grid.major = element_line(colour = "grey80", linewidth = 0.3),
+      panel.grid.minor = element_blank(),
+      axis.text = element_text(colour = "black", size = rel(1)),
+      axis.title = element_text(colour = "black", size = rel(1)),
+      strip.text = element_text(colour = "black", size = rel(1))
+    )
+}
