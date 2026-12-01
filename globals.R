@@ -1,6 +1,17 @@
-# Globally used functions and packages
+# Globally used variables, functions and packages
 
+# For argument parsing
 library(optparse)
+
+# Simulation setting
+params <- tidyr::expand_grid(
+  n = 500,
+  m = c(5, 10, 100),
+  k = c(20, 100),
+  gamma = c(0.3, 1),
+  p = 0:1,
+  h = c(0.1, 0.9)
+)
 
 #' Simulate discretization from fractional Brownian motion path
 #'

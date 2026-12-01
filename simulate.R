@@ -1,4 +1,4 @@
-source("functions.R")
+source("globals.R")
 
 # Parse arguments
 args <- OptionParser() |>
@@ -49,8 +49,8 @@ approx_norm <- function(m, gamma, p, h) {
 #' Compute num_rep estimates for with certain parameters
 #'
 #' Each round (num_rep rounds), the extreme value index of RY(t)
-#' (R and Y as in approx_norm) is estimated with the Hill estimator computed with
-#' approximated norms. Norms are approximated with Riemann sums.
+#' (R and Y as in approx_norm) is estimated with the Hill estimator computed
+#' with approximated norms. Norms are approximated with Riemann sums.
 #' Hill estimates are also computed for R.
 #'
 #' @param n Sample size (number of functions)
@@ -83,15 +83,8 @@ simulate <- function(n, m, k, gamma, p, h, round_i, num_rep) {
 }
 
 # Perform a batch of simulations
-params <- tidyr::expand_grid(
-  n = 500,
-  m = c(5, 10, 100),
-  k = c(20, 100),
-  gamma = c(0.3, 1),
-  p = 0:1,
-  h = c(0.1, 0.9)
-) |>
-  dplyr::mutate(round_i = dplyr::row_number(),  num_rep = 1000)
+params <- params |>
+  dplyr::mutate(round_i = dplyr::row_number(), num_rep = 1000)
 
 n_param <- nrow(params)
 params |>
