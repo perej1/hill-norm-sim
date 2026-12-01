@@ -26,7 +26,7 @@ estimate_norm <- function(m, gamma, p, h) {
   if (p == 0) {
     max(abs(obs$value))
   } else {
-    (mean(abs(obs$value))^p)^(1 / p)
+    mean(abs(obs$value)^p)^(1 / p)
   }
 }
 
