@@ -1,4 +1,3 @@
-library(ggplot2)
 source("globals.R")
 
 n <- 10

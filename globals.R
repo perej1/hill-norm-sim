@@ -1,7 +1,11 @@
 # Globally used variables, functions and packages
 
+# For plotting
+library(ggplot2)
+
 # For argument parsing
 library(optparse)
+
 
 # Simulation setting
 params <- tidyr::expand_grid(
@@ -12,6 +16,7 @@ params <- tidyr::expand_grid(
   p = 0:1,
   h = c(0.1, 0.9)
 )
+
 
 #' Simulate discretization from fractional Brownian motion path
 #'
@@ -33,6 +38,12 @@ sim_fbm_path <- function(h, m) {
   )
 }
 
+
+#' My theme for ggplotting
+#'
+#' @param base_size Base font size
+#'
+#' @returns Theme object
 theme_figure <- function(base_size = 9) {
   theme_minimal(base_size = base_size) +
     theme(

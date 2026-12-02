@@ -1,6 +1,5 @@
 # Plot fBm with Hurst indices used in simulations.
 # We assume that two Hurst indices  (small and large) are given.
-library(ggplot2)
 source("globals.R")
 
 
