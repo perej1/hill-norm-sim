@@ -3,6 +3,7 @@ source("globals.R")
 # Parse arguments
 args <- OptionParser() |>
   add_option(c("-s", "--seed"), type = "integer", default = 123) |>
+  add_option(c("-r", "--num_rep"), type = "integer", default = 1000) |>
   parse_args()
 set.seed(args$seed)
 
@@ -20,72 +21,79 @@ estimate_gamma <- function(data, k) {
 }
 
 
-#' Approximate Lp-norm with Riemann sum
+#' Compute gamma_hat and gamma_tilde once for all settings with a common n and h
 #'
-#' The realized path that is discretized is of the form RY(t), where R is
-#' Pareto-distributed with extreme value index gamma and Y(t) is a fractional
-#' Brownian motion.
-#'
-#' @param m Discretization level (number of points per path)
-#' @param gamma Extreme value index of the random variable R
-#' @param p Exponent for the Lp-norm, 0 means max norm
-#' @param h Hurst index
-#'
-#' @returns Vector of R and approximated Lp-norm
-approx_norm <- function(m, gamma, p, h) {
-  generating <- exp(stats::rexp(1, rate = 1 / gamma))
-  obs <- sim_fbm_path(h, m) |>
-    dplyr::mutate(value = generating * value)
-
-  p_norm <- dplyr::if_else(
-    p == 0,
-    max(abs(obs$value)),
-    mean(abs(obs$value)^p)^(1 / p)
-  )
-  c(generating, p_norm)
-}
-
-
-#' Compute num_rep estimates for with certain parameters
-#'
-#' Each round (num_rep rounds), the extreme value index of RY(t)
-#' (R and Y as in approx_norm) is estimated with the Hill estimator computed
-#' with approximated norms. Norms are approximated with Riemann sums.
-#' Hill estimates are also computed for R.
+#' The realized paths are of the form RY(t), where R is Pareto-distributed with
+#' extreme value index gamma and Y(t) is a fractional Brownian motion. The same
+#' paths and the same R are used for every m, k, gamma and p, so gamma_hat and
+#' gamma_tilde are computed from the same sample.
 #'
 #' @param n Sample size (number of functions)
-#' @param m Discretization level (number of points per path)
-#' @param k Tail sample size
-#' @param gamma Extreme value index of the underlying process
-#' @param p Exponent for the Lp-norm
+#' @param chol_factor Output of fbm_chol for a Hurst index h
+#' @param settings Tibble of settings with columns m, k, gamma and p
+#'
+#' @returns The settings tibble with two added columns: hat (Hill estimate with
+#'   Riemann-approximated norms on the grid with m points) and tilde (Hill
+#'   estimate with "true" norms)
+simulate_n_and_h <- function(n, chol_factor, settings) {
+  paths <- sim_fbm_paths(n, chol_factor)
+  p_settings <- unique(settings$p)
+  exp_standard <- stats::rexp(n, rate = 1)
+  true_norms <- purrr::map(p_settings, \(p) approx_norms(paths, p)) |>
+    rlang::set_names(stringr::str_glue("p{p_settings}"))
+
+  settings |>
+    dplyr::mutate(
+      hat = purrr::pmap_dbl(list(m, k, gamma, p), \(m, k, gamma, p) {
+        approx <- approx_norms(paths[, coarse_cols(m), drop = FALSE], p)
+        estimate_gamma(exp(gamma * exp_standard) * approx, k)
+      }),
+      tilde = purrr::pmap_dbl(list(k, gamma, p), \(k, gamma, p) {
+        estimate_gamma(exp(gamma * exp_standard) * true_norms[[stringr::str_glue("p{p}")]], k)
+      })
+    )
+}
+
+#' Compute num_rep estimates for all the settings with common n and h
+#'
+#' Writes one file per setting. The file includes two columns: one for gamma_hat
+#' and one for gamma_tilde.
+#'
+#' @param n Sample size (number of functions)
 #' @param h Hurst index
-#' @param round_i Hurst index
+#' @param settings Tibble of settings with columns m, k, gamma and p
+#' @param round_i Round number out of pairs (n, h)
 #' @param num_rep Number of rounds with fixed simulation parameters
 #'
-#' @returns Vector of estimates
-simulate <- function(n, m, k, gamma, p, h, round_i, num_rep) {
+#' @returns Nothing
+simulate <- function(n, h, settings, round_i, num_rep) {
   tictoc::tic(stringr::str_glue("Round {round_i} / {n_param}"))
 
-  estimates <- tibble::tibble(generating = rep(NA, num_rep), pnorm = NA)
-  for (i in seq_len(num_rep)) {
-    # Compute Hill estimate for R and the Lp-norm
-    estimates[i, ] <- purrr::map(1:n, \(j) approx_norm(m, gamma, p, h)) |>
-      purrr::list_transpose() |>
-      purrr::map(\(x) estimate_gamma(x, k))
-  }
+  #  Compute estimates
+  chol_factor <- fbm_chol(h)
+  estimates <- purrr::map(seq_len(num_rep), \(i) simulate_n_and_h(n, chol_factor, settings)) |>
+    purrr::list_rbind() |>
+    dplyr::mutate(n = n, h = h)
 
-  readr::write_csv(
-    estimates,
-    stringr::str_glue("data/n_{n}-m_{m}-k_{k}-gamma_{gamma}-p_{p}-h_{h}.csv")
-  )
+  # Save results to files named by simulation settings
+  estimates |>
+    dplyr::group_by(n, m, k, gamma, p, h) |>
+    dplyr::group_walk(\(x, setting) {
+      readr::write_csv(
+        x,
+        stringr::str_glue_data(setting, "data/n_{n}-m_{m}-k_{k}-gamma_{gamma}-p_{p}-h_{h}.csv")
+      )
+    })
 
   tictoc::toc()
 }
 
-# Perform a batch of simulations
-params <- params |>
-  dplyr::mutate(round_i = dplyr::row_number(), num_rep = 1000)
 
-n_param <- nrow(params)
-params |>
+# Perform a batch of simulations,  one round per a pair (n, h)
+rounds <- params |>
+  tidyr::nest(settings = c(m, k, gamma, p)) |>
+  dplyr::mutate(round_i = dplyr::row_number(), num_rep = args$num_rep)
+
+n_param <- nrow(rounds)
+rounds |>
   purrr::pwalk(simulate)

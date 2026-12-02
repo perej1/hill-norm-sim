@@ -23,11 +23,10 @@ if (!all(m_interval_ref %% (unique(params$m) - 1) == 0)) {
 }
 
 
-fbm_chol <- function(h, m_interval) {
+fbm_chol <- function(h) {
   if (h <= 0 || h >= 1) rlang::abort("Invalid Hurst index.")
-  if (m_interval < 1) rlang::abort("Must have at least one interval.")
   
-  t_grid <-seq(0, 1, length.out = m_interval + 1)[-1]
+  t_grid <-seq(0, 1, length.out = m_interval_ref + 1)[-1]
   cov_mat <- 0.5 * (outer(t_grid^(2 * h), t_grid^(2 * h), "+") -
                       abs(outer(t_grid, t_grid, "-"))^(2 * h))
   chol(cov_mat)
