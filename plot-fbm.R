@@ -1,5 +1,5 @@
 # Plot fBm with Hurst indices used in simulations.
-# We assume that two Hurst indices  (small and large) are given.
+# We assume that two Hurst indices (small and large) are given.
 source("globals.R")
 
 
@@ -9,15 +9,19 @@ args <- OptionParser() |>
   parse_args()
 set.seed(args$seed)
 
+m_shown <- 11
+if (!(m_shown %in% params$m)) {
+  rlang::abort("Numbe of showed points must be of of the m values in the simulation settings")
+}
 
-# Simulate paths and make discretization with m = 10
+# Simulate paths and mark m_shown equally spaced points
 h <- sort(unique(params$h), decreasing = FALSE)
 paths <- purrr::map(
   h,
-  \(hi) sim_fbm_path(hi, 1000) |> dplyr::mutate(hurst = hi)
+  \(hi) sim_one_fbm_path(hi) |> dplyr::mutate(hurst = hi)
 ) |>
   purrr::list_rbind() |>
-  dplyr::mutate(point = dplyr::if_else((dplyr::row_number() - 1) %% 100 == 0, "yes", "no")) |>
+  dplyr::mutate(point = dplyr::if_else(dplyr::row_number() %in% coarse_cols(m_shown), "yes", "no"), .by = hurst) |>
   dplyr::mutate(hurst = factor(hurst, levels = h, labels = c("small", "large")))
 
 
