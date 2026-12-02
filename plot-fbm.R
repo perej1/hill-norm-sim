@@ -11,7 +11,7 @@ set.seed(args$seed)
 
 m_shown <- 11
 if (!(m_shown %in% params$m)) {
-  rlang::abort("Numbe of showed points must be of of the m values in the simulation settings")
+  rlang::abort("Number of showed points must be of the m values in the simulation settings")
 }
 
 # Simulate paths and mark m_shown equally spaced points
@@ -35,5 +35,5 @@ ggplot(paths, aes(x = time, y = value)) +
   scale_shape_manual(values = c("small" = 19, "large" = 17), guide = "none") +
   xlab("Time") +
   ylab("Value") +
-  theme_figure(12)
-ggsave("figures/hurst.pdf", dpi = 1000)
+  theme_figure(9)
+ggsave("figures/hurst.pdf", width = 3, height = 2.3)
