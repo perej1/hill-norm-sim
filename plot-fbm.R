@@ -27,10 +27,10 @@ paths <- purrr::map(
 
 # Plotting
 ggplot(paths, aes(x = time, y = value)) +
-  geom_line(aes(linetype = hurst, linewidth = hurst), alpha = 0.4) +
-  geom_point(size = 3, aes(alpha = point, shape = hurst)) +
+  geom_line(aes(linetype = hurst, colour = hurst), alpha = 0.4) +
+  geom_point(aes(alpha = point, shape = hurst)) +
   scale_linetype_manual(values = c("small" = 1, "large" = 2), guide = "none") +
-  scale_linewidth_manual(values = c("small" = 0.5, "large" = 1.2), guide = "none") +
+  scale_colour_manual(values = c("small" = "gray50", "large" = "black"), guide = "none") +
   scale_alpha_manual(values = c("yes" = 1, "no" = 0), guide = "none") +
   scale_shape_manual(values = c("small" = 19, "large" = 17), guide = "none") +
   xlab("Time") +
