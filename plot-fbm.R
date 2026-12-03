@@ -5,7 +5,7 @@ source("globals.R")
 
 # Parse arguments
 args <- OptionParser() |>
-  add_option(c("-s", "--seed"), type = "integer", default = 666) |>
+  add_option(c("-s", "--seed"), type = "integer", default = 654) |>
   parse_args()
 set.seed(args$seed)
 

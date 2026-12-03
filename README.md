@@ -1,7 +1,5 @@
 # hill-norm-sim
 
-Simulations for the Hill estimator computed from approximated $L^p$-norms.
-
 In practice, functional observations are only seen on a finite grid, so their
 norms have to be approximated before the extreme value index of the norms can be
 estimated. This repository studies how much that approximation affects the Hill
@@ -28,9 +26,7 @@ the $k$ largest approximated norms or "true" norms:
   Riemann sums on an equally spaced grid with $m$ points, $t_j = j / m$, $j = 0,
   \dots, m - 1$:
 
-  $$\lVert x \rVert_p \approx \Bigl(\frac{1}{m} \sum_{j=0}^{m-1} \lvert x(t_j)
-  \rvert^p\Bigr)^{1/p}, \qquad \lVert x \rVert_\infty \approx \max_j \lvert
-  x(t_j) \rvert.$$
+  $$\lVert x \rVert_p \approx \Bigl(\frac{1}{m} \sum_{j=0}^{m-1} \lvert x(t_j) \rvert^p\Bigr)^{1/p}, \qquad \lVert x \rVert_\infty \approx \max_j \lvert x(t_j) \rvert.$$
 
 - Hill estimator $\tilde\gamma$ with true observations: "true" norms, computed
   in the same way on a fine reference grid with `m_interval_ref` points
@@ -40,9 +36,7 @@ Every coarse grid is a subset of the reference grid, and $\hat\gamma$ and
 $\tilde\gamma$ are computed from the same paths and the same $R_i$. The total
 error therefore splits into two parts,
 
-$$\hat\gamma - \gamma = \underbrace{(\hat\gamma -
-\tilde\gamma)}_{\text{discretization error}}
-+ \underbrace{(\tilde\gamma - \gamma)}_{\text{true-norm error}},$$
+$$\hat\gamma - \gamma = \underbrace{(\hat\gamma - \tilde\gamma)}_{\text{discretization error}} + \underbrace{(\tilde\gamma - \gamma)}_{\text{true-norm error}},$$
 
 and the simulations show settings where either part dominates.
 
@@ -87,7 +81,7 @@ Rscript simulate.R --seed 123 --num_rep 1000
 Rscript visualize.R
 
 # Example fBm paths: figures/hurst.pdf
-Rscript plot-fbm.R --seed 666
+Rscript plot-fbm.R --seed 654
 ```
 
 `simulate.R` options:
