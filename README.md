@@ -10,7 +10,7 @@ estimator.
 
 The observations are random functions of the form
 
-$$X_i(t) = R_i \, Y_i(t), \qquad t \in [0, 1], \quad i = 1, \dots, n,$$
+$$X_i(t) = R_i Y_i(t), \qquad t \in [0, 1], \quad i = 1, \dots, n,$$
 
 where
 
