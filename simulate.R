@@ -39,7 +39,7 @@ simulate_n_and_h <- function(n, chol_factor, settings) {
   paths <- sim_fbm_paths(n, chol_factor)
   p_settings <- unique(settings$p)
   exp_standard <- stats::rexp(n, rate = 1)
-  true_norms <- purrr::map(p_settings, \(p) approx_norms(paths, p)) |>
+  true_norms <- purrr::map(p_settings, \(p) approx_norms(paths[, coarse_cols(m_interval_ref), drop = FALSE], p)) |>
     rlang::set_names(stringr::str_glue("p{p_settings}"))
 
   settings |>

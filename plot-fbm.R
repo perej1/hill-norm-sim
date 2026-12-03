@@ -9,9 +9,9 @@ args <- OptionParser() |>
   parse_args()
 set.seed(args$seed)
 
-m_shown <- 11
+m_shown <- 10
 if (!(m_shown %in% params$m)) {
-  rlang::abort("Number of showed points must be of the m values in the simulation settings")
+  rlang::abort("Number of showed points must be one of the m values in the simulation settings")
 }
 
 # Simulate paths and mark m_shown equally spaced points

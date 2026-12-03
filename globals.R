@@ -9,17 +9,18 @@ library(ggplot2)
 # Simulation setting
 params <- tidyr::expand_grid(
   n = 1000,
-  m = c(3, 5, 11, 101),
+  m = c(4, 10, 100),
   k = c(50, 200),
   gamma = c(0.2, 0.3, 1),
   p = 0:1,
   h = c(0.1, 0.9)
 )
 
-# Reference grid for the "true" norms, m_interval_ref + 1 points on [0,1]
+# Reference grid for the fBm path, m_interval_ref + 1 points on [0,1]
+# True norms use the first m_interval_ref points
 m_interval_ref <- 2000
-if (!all(m_interval_ref %% (unique(params$m) - 1) == 0)) {
-  rlang::abort(stringr::str_glue("For all discretizations m one must have {m_interval_ref} %% (m - 1) == 0"))
+if (!all(m_interval_ref %% unique(params$m) == 0)) {
+  rlang::abort(stringr::str_glue("For all discretizations m one must have {m_interval_ref} %% m == 0"))
 }
 
 
@@ -76,7 +77,7 @@ sim_one_fbm_path <- function(h) {
 #'
 #' @returns Integer vector of positions (columns of a path matrix)
 coarse_cols <- function(m) {
-  seq(1, m_interval_ref + 1, by = m_interval_ref %/% (m - 1))
+  seq(1, by = m_interval_ref %/% m, length.out = m)
 }
 
 
