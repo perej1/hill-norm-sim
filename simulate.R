@@ -17,74 +17,93 @@ set.seed(args$seed)
 estimate_gamma <- function(data, k) {
   n <- length(data)
   data_inc <- sort(data, decreasing = FALSE)
-  mean((log(data_inc[(n - k):n]) - log(data_inc[n - k]))[-1])
+  if (data_inc[n - k] <= 0) {
+    NA_real_
+  } else {
+    mean((log(data_inc[(n - k):n]) - log(data_inc[n - k]))[-1])
+  }
 }
 
 
-#' Compute gamma_hat and gamma_tilde once for all settings with a common n and h
+#' Compute gamma_hat and gamma_tilde once for all settings of a process
 #'
 #' The realized paths are of the form RY(t), where R is Pareto-distributed with
-#' extreme value index gamma and Y(t) is a fractional Brownian motion. The same
-#' paths and the same R are used for every m, k, gamma and p, so gamma_hat and
-#' gamma_tilde are computed from the same sample.
+#' extreme value index gamma and Y(t) is the process. The same paths and the
+#' same R are used for every method, m, k, gamma and p, so gamma_hat and
+#' gamma_tilde are computed from the same sample. The observation points of a
+#' method and m are shared by every k, gamma and p.
 #'
 #' @param n Sample size (number of functions)
-#' @param chol_factor Output of fbm_chol for a Hurst index h
-#' @param settings Tibble of settings with columns m, k, gamma and p
+#' @param process "fbm" or "poisson"
+#' @param simulator Output of make_simulator() for the process
+#' @param settings Tibble of settings with columns method, m, k, gamma and p
 #'
 #' @returns The settings tibble with two added columns: hat (Hill estimate with
-#'   Riemann-approximated norms on the grid with m points) and tilde (Hill
-#'   estimate with "true" norms)
-simulate_n_and_h <- function(n, chol_factor, settings) {
-  paths <- sim_fbm_paths(n, chol_factor)
-  p_settings <- unique(settings$p)
+#'   norms approximated from m points) and tilde (Hill estimate with "true"
+#'   norms)
+simulate_once <- function(n, process, simulator, settings) {
+  paths <- simulator(n)
   exp_standard <- stats::rexp(n, rate = 1)
-  true_norms <- purrr::map(p_settings, \(p) {
-    approx_norms(paths[, coarse_cols(m_interval_ref), drop = FALSE], p)
-  }) |>
-    rlang::set_names(stringr::str_glue("p{p_settings}"))
+
+  # Approximated norms, one set of observation points per (method, m)
+  approx_obs <- settings |>
+    dplyr::distinct(method, m) |>
+    dplyr::mutate(values = purrr::map2(method, m, \(method, m) {
+      eval_paths(paths, eval_times(n, m, method), process)
+    })) |>
+    tidyr::expand_grid(p = unique(settings$p)) |>
+    dplyr::mutate(approx_norm = purrr::map2(values, p, approx_norms)) |>
+    dplyr::select(method, m, p, approx_norm)
+
+  # True norms, one per p
+  true_obs <- tibble::tibble(p = unique(settings$p)) |>
+    dplyr::mutate(true_norm = purrr::map(p, \(p) true_norms(paths, p, process)))
 
   settings |>
+    dplyr::left_join(approx_obs, by = c("method", "m", "p")) |>
+    dplyr::left_join(true_obs, by = "p") |>
     dplyr::mutate(
-      hat = purrr::pmap_dbl(list(m, k, gamma, p), \(m, k, gamma, p) {
-        approx_obs <- approx_norms(paths[, coarse_cols(m), drop = FALSE], p)
-        estimate_gamma(exp(gamma * exp_standard) * approx_obs, k)
+      hat = purrr::pmap_dbl(list(approx_norm, k, gamma), \(norm, k, gamma) {
+        estimate_gamma(exp(gamma * exp_standard) * norm, k)
       }),
-      tilde = purrr::pmap_dbl(list(k, gamma, p), \(k, gamma, p) {
-        true_obs <- true_norms[[stringr::str_glue("p{p}")]]
-        estimate_gamma(exp(gamma * exp_standard) * true_obs, k)
+      tilde = purrr::pmap_dbl(list(true_norm, k, gamma), \(norm, k, gamma) {
+        estimate_gamma(exp(gamma * exp_standard) * norm, k)
       })
-    )
+    ) |>
+    dplyr::select(-approx_norm, -true_norm)
 }
 
-#' Compute num_rep estimates for all the settings with common n and h
+#' Compute num_rep estimates for all the settings of a process, n and r
 #'
 #' Writes one file per setting. The file includes two columns: one for gamma_hat
 #' and one for gamma_tilde.
 #'
+#' @param process "fbm" or "poisson"
 #' @param n Sample size (number of functions)
-#' @param h Hurst index
-#' @param settings Tibble of settings with columns m, k, gamma and p
-#' @param round_i Round number out of pairs (n, h)
+#' @param r Regularity: Hurst index (fbm) or rate (poisson)
+#' @param settings Tibble of settings with columns method, m, k, gamma and p
+#' @param round_i Round number out of triples (process, n, r)
 #' @param num_rep Number of rounds with fixed simulation parameters
 #'
 #' @returns Nothing
-simulate <- function(n, h, settings, round_i, num_rep) {
-  tictoc::tic(stringr::str_glue("Round {round_i} / {n_param}"))
+simulate <- function(process, n, r, settings, round_i, num_rep) {
+  status <- "Round {round_i} / {n_param}: {process}, n = {n}, r = {r}"
+  tictoc::tic(stringr::str_glue(status))
 
   #  Compute estimates
-  chol_factor <- fbm_chol(h)
+  simulator <- make_simulator(process, r)
   estimates <- purrr::map(
     seq_len(num_rep),
-    \(i) simulate_n_and_h(n, chol_factor, settings)
+    \(i) simulate_once(n, process, simulator, settings)
   ) |>
     purrr::list_rbind() |>
-    dplyr::mutate(n = n, h = h)
+    dplyr::mutate(process = process, n = n, r = r)
 
   # Save results to files named by simulation settings
-  file_name <- "data/n_{n}-m_{m}-k_{k}-gamma_{gamma}-p_{p}-h_{h}.csv"
+  file_name <- stringr::str_c("data/{process}-{method}-n_{n}-m_{m}-k_{k}",
+                              "-gamma_{gamma}-p_{p}-r_{r}.csv")
   estimates |>
-    dplyr::group_by(n, m, k, gamma, p, h) |>
+    dplyr::group_by(process, method, n, m, k, gamma, p, r) |>
     dplyr::group_walk(\(x, setting) {
       readr::write_csv(
         x,
@@ -96,9 +115,9 @@ simulate <- function(n, h, settings, round_i, num_rep) {
 }
 
 
-# Perform a batch of simulations,  one round per a pair (n, h)
+# Perform a batch of simulations, one round per a triple (process, n, r)
 rounds <- params |>
-  tidyr::nest(settings = c(m, k, gamma, p)) |>
+  tidyr::nest(settings = c(method, m, k, gamma, p)) |>
   dplyr::mutate(round_i = dplyr::row_number(), num_rep = args$num_rep)
 
 n_param <- nrow(rounds)
