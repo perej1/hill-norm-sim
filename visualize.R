@@ -77,7 +77,7 @@ plot_boxplot <- function(n, k, gamma, p, h, ylim  = NULL) {
   sim_res |>
     ggplot(aes(x = factor(m), y = approx_error)) +
     annotate("rect", xmin = -Inf, xmax = Inf, ymin = band$q1, ymax = band$q3,
-             fill = "tomato", alpha = 0.25) +
+             fill = "gray50", alpha = 0.4) +
     geom_hline(yintercept = 0, linetype = "dashed") +
     geom_boxplot(colour = colour, fill = fill, alpha = 0.5) +
     scale_y_continuous(breaks = seq(-0.5, 0.75, by = 0.25)) +

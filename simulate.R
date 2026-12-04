@@ -39,17 +39,20 @@ simulate_n_and_h <- function(n, chol_factor, settings) {
   paths <- sim_fbm_paths(n, chol_factor)
   p_settings <- unique(settings$p)
   exp_standard <- stats::rexp(n, rate = 1)
-  true_norms <- purrr::map(p_settings, \(p) approx_norms(paths[, coarse_cols(m_interval_ref), drop = FALSE], p)) |>
+  true_norms <- purrr::map(p_settings, \(p) {
+    approx_norms(paths[, coarse_cols(m_interval_ref), drop = FALSE], p)
+  }) |>
     rlang::set_names(stringr::str_glue("p{p_settings}"))
 
   settings |>
     dplyr::mutate(
       hat = purrr::pmap_dbl(list(m, k, gamma, p), \(m, k, gamma, p) {
-        approx <- approx_norms(paths[, coarse_cols(m), drop = FALSE], p)
-        estimate_gamma(exp(gamma * exp_standard) * approx, k)
+        approx_obs <- approx_norms(paths[, coarse_cols(m), drop = FALSE], p)
+        estimate_gamma(exp(gamma * exp_standard) * approx_obs, k)
       }),
       tilde = purrr::pmap_dbl(list(k, gamma, p), \(k, gamma, p) {
-        estimate_gamma(exp(gamma * exp_standard) * true_norms[[stringr::str_glue("p{p}")]], k)
+        true_obs <- true_norms[[stringr::str_glue("p{p}")]]
+        estimate_gamma(exp(gamma * exp_standard) * true_obs, k)
       })
     )
 }
@@ -71,17 +74,21 @@ simulate <- function(n, h, settings, round_i, num_rep) {
 
   #  Compute estimates
   chol_factor <- fbm_chol(h)
-  estimates <- purrr::map(seq_len(num_rep), \(i) simulate_n_and_h(n, chol_factor, settings)) |>
+  estimates <- purrr::map(
+    seq_len(num_rep),
+    \(i) simulate_n_and_h(n, chol_factor, settings)
+  ) |>
     purrr::list_rbind() |>
     dplyr::mutate(n = n, h = h)
 
   # Save results to files named by simulation settings
+  file_name <- "data/n_{n}-m_{m}-k_{k}-gamma_{gamma}-p_{p}-h_{h}.csv"
   estimates |>
     dplyr::group_by(n, m, k, gamma, p, h) |>
     dplyr::group_walk(\(x, setting) {
       readr::write_csv(
         x,
-        stringr::str_glue_data(setting, "data/n_{n}-m_{m}-k_{k}-gamma_{gamma}-p_{p}-h_{h}.csv")
+        stringr::str_glue_data(setting, file_name)
       )
     })
 
